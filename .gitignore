@@ -220,4 +220,5 @@ __marimo__/
 # NBU ETL secrets and notebook run outputs
 *.json
 !/practice_16/ingest_sales_data.json
+!/practice_17/pipelines/*.json
 runs/

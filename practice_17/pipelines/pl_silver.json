@@ -1,0 +1,26 @@
+{
+    "name": "pl_silver",
+    "objectId": "84e41258-b34a-4e0b-9b27-f8e833f7dd1f",
+    "properties": {
+        "activities": [
+            {
+                "name": "Run clean_silver",
+                "type": "TridentNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "d023b360-c9a9-44ec-a4bd-7c3d9a25b85f",
+                    "workspaceId": "1e7bc65f-9458-4379-af2a-e81e15d5253c"
+                }
+            }
+        ],
+        "lastModifiedByObjectId": "0c2de938-727a-4131-9a9b-73f0f8ed92e7",
+        "lastPublishTime": "2026-12-05T17:06:56Z"
+    }
+}

@@ -1,0 +1,26 @@
+{
+    "name": "pl_gold",
+    "objectId": "9f3ff965-4dad-40ff-a1c1-e7ea9f411cd9",
+    "properties": {
+        "activities": [
+            {
+                "name": "Run build_gold",
+                "type": "TridentNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "12d26bdc-d337-4413-b378-2d2ee789efac",
+                    "workspaceId": "1e7bc65f-9458-4379-af2a-e81e15d5253c"
+                }
+            }
+        ],
+        "lastModifiedByObjectId": "0c2de938-727a-4131-9a9b-73f0f8ed92e7",
+        "lastPublishTime": "2026-12-05T17:49:25Z"
+    }
+}

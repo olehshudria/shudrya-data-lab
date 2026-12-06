@@ -1,0 +1,3 @@
+Readings Count = COUNTROWS(fact_readings)
+Avg Value = DIVIDE(SUM(fact_readings[value]), [Readings Count])
+Avg PM2.5 = CALCULATE([Avg Value], dim_sensor[metric] = "PM2.5")

@@ -1,0 +1,219 @@
+{
+    "name": "pl_bronze",
+    "objectId": "17a21d1d-36be-4c98-b8ad-4a2b2fc8fad4",
+    "properties": {
+        "activities": [
+            {
+                "name": "Get files to load",
+                "type": "Lookup",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "source": {
+                        "type": "LakehouseTableSource"
+                    },
+                    "firstRowOnly": false,
+                    "datasetSettings": {
+                        "annotations": [],
+                        "linkedService": {
+                            "name": "lh_bronze",
+                            "properties": {
+                                "annotations": [],
+                                "type": "Lakehouse",
+                                "typeProperties": {
+                                    "workspaceId": "1e7bc65f-9458-4379-af2a-e81e15d5253c",
+                                    "artifactId": "7c1cb211-4c66-459f-bfce-f61e5ce2e597",
+                                    "rootFolder": "Tables"
+                                }
+                            }
+                        },
+                        "type": "LakehouseTable",
+                        "schema": [],
+                        "typeProperties": {
+                            "schema": "control",
+                            "table": "files_to_load"
+                        }
+                    }
+                }
+            },
+            {
+                "name": "Filter active files",
+                "type": "Filter",
+                "dependsOn": [
+                    {
+                        "activity": "Get files to load",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('Get files to load').output.value",
+                        "type": "Expression"
+                    },
+                    "condition": {
+                        "value": "@item().is_active",
+                        "type": "Expression"
+                    }
+                }
+            },
+            {
+                "name": "For each file",
+                "type": "ForEach",
+                "dependsOn": [
+                    {
+                        "activity": "Filter active files",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('Filter active files').output.value",
+                        "type": "Expression"
+                    },
+                    "isSequential": true,
+                    "activities": [
+                        {
+                            "name": "Copy file to raw",
+                            "type": "Copy",
+                            "dependsOn": [],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "typeProperties": {
+                                "source": {
+                                    "type": "BinarySource",
+                                    "storeSettings": {
+                                        "type": "AzureBlobStorageReadSettings",
+                                        "recursive": false
+                                    },
+                                    "formatSettings": {
+                                        "type": "BinaryReadSettings"
+                                    },
+                                    "datasetSettings": {
+                                        "annotations": [],
+                                        "type": "Binary",
+                                        "typeProperties": {
+                                            "location": {
+                                                "type": "AzureBlobStorageLocation",
+                                                "fileName": {
+                                                    "value": "@item().file_name",
+                                                    "type": "Expression"
+                                                },
+                                                "container": "data-lake"
+                                            }
+                                        },
+                                        "externalReferences": {
+                                            "connection": "05d0314b-eb9d-4bc6-9d72-bc70ef7135e8"
+                                        }
+                                    }
+                                },
+                                "sink": {
+                                    "type": "BinarySink",
+                                    "storeSettings": {
+                                        "type": "AzureBlobStorageWriteSettings"
+                                    },
+                                    "datasetSettings": {
+                                        "annotations": [],
+                                        "linkedService": {
+                                            "name": "lh_bronze",
+                                            "properties": {
+                                                "annotations": [],
+                                                "type": "Lakehouse",
+                                                "typeProperties": {
+                                                    "workspaceId": "1e7bc65f-9458-4379-af2a-e81e15d5253c",
+                                                    "artifactId": "7c1cb211-4c66-459f-bfce-f61e5ce2e597",
+                                                    "rootFolder": "Files"
+                                                }
+                                            }
+                                        },
+                                        "type": "Binary",
+                                        "typeProperties": {
+                                            "location": {
+                                                "type": "LakehouseLocation",
+                                                "fileName": {
+                                                    "value": "@item().file_name",
+                                                    "type": "Expression"
+                                                },
+                                                "folderPath": "raw"
+                                            }
+                                        }
+                                    }
+                                },
+                                "enableStaging": false
+                            }
+                        },
+                        {
+                            "name": "Load file notebook",
+                            "type": "TridentNotebook",
+                            "dependsOn": [
+                                {
+                                    "activity": "Copy file to raw",
+                                    "dependencyConditions": [
+                                        "Succeeded"
+                                    ]
+                                }
+                            ],
+                            "policy": {
+                                "timeout": "0.12:00:00",
+                                "retry": 0,
+                                "retryIntervalInSeconds": 30,
+                                "secureOutput": false,
+                                "secureInput": false
+                            },
+                            "typeProperties": {
+                                "notebookId": "13a1af5d-0651-4c6c-a686-3ced59961771",
+                                "workspaceId": "1e7bc65f-9458-4379-af2a-e81e15d5253c",
+                                "parameters": {
+                                    "file_name": {
+                                        "value": {
+                                            "value": "@item().file_name",
+                                            "type": "Expression"
+                                        },
+                                        "type": "string"
+                                    },
+                                    "target_schema": {
+                                        "value": {
+                                            "value": "@item().target_schema",
+                                            "type": "Expression"
+                                        },
+                                        "type": "string"
+                                    },
+                                    "target_table": {
+                                        "value": {
+                                            "value": "@item().target_table",
+                                            "type": "Expression"
+                                        },
+                                        "type": "string"
+                                    },
+                                    "load_mode": {
+                                        "value": {
+                                            "value": "@item().load_mode",
+                                            "type": "Expression"
+                                        },
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "lastModifiedByObjectId": "0c2de938-727a-4131-9a9b-73f0f8ed92e7",
+        "lastPublishTime": "2026-12-01T19:08:49Z"
+    }
+}

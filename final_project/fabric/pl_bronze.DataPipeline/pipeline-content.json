@@ -1,0 +1,282 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "LakehouseTableSource"
+          },
+          "datasetSettings": {
+            "type": "LakehouseTable",
+            "typeProperties": {
+              "schema": "control",
+              "table": "tables_to_load"
+            },
+            "schema": [],
+            "linkedService": {
+              "name": "lh_bronze",
+              "properties": {
+                "type": "Lakehouse",
+                "typeProperties": {
+                  "artifactId": "d2559836-a747-4a0e-8965-932ace0e4333",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000",
+                  "rootFolder": "Tables"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Get tables to load",
+        "dependsOn": []
+      },
+      {
+        "type": "Filter",
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Get tables to load').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@item().is_active",
+            "type": "Expression"
+          }
+        },
+        "name": "Filter active tables",
+        "dependsOn": [
+          {
+            "activity": "Get tables to load",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "isSequential": true,
+          "items": {
+            "value": "@activity('Filter active tables').output.value",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "Copy",
+              "typeProperties": {
+                "source": {
+                  "type": "PostgreSqlSource",
+                  "query": {
+                    "value": "SELECT * \nFROM @{item().source_schema}.@{item().source_table}@{if(and(\n    equals(item().load_type, 'incremental'),\n    not(empty(coalesce(item()?.last_watermark, '')))\n), concat(' WHERE ', item().watermark_column, ' > ''', item().last_watermark, ''''), '')}",
+                    "type": "Expression"
+                  },
+                  "queryTimeout": "02:00:00",
+                  "additionalColumns": [
+                    {
+                      "name": "_source",
+                      "value": {
+                        "value": "@concat(item().source_schema, '.', item().source_table)",
+                        "type": "Expression"
+                      }
+                    },
+                    {
+                      "name": "_loaded_at",
+                      "value": {
+                        "value": "@pipeline().TriggerTime",
+                        "type": "Expression"
+                      }
+                    }
+                  ],
+                  "datasetSettings": {
+                    "type": "PostgreSqlTable",
+                    "schema": [],
+                    "externalReferences": {
+                      "connection": "6062ffaa-03cf-4870-8de4-3d3701c81457"
+                    },
+                    "annotations": []
+                  }
+                },
+                "sink": {
+                  "type": "LakehouseTableSink",
+                  "tableActionOption": {
+                    "value": "@if(and(\n    equals(item().load_type, 'incremental'),\n    not(empty(coalesce(item()?.last_watermark, '')))), 'Append', 'Overwrite')",
+                    "type": "Expression"
+                  },
+                  "applyVOrder": false,
+                  "enableTimestampNtz": false,
+                  "upsertSettings": {},
+                  "partitionOption": "None",
+                  "datasetSettings": {
+                    "type": "LakehouseTable",
+                    "typeProperties": {
+                      "schema": {
+                        "value": "@item().target_schema",
+                        "type": "Expression"
+                      },
+                      "table": {
+                        "value": "@item().target_table",
+                        "type": "Expression"
+                      }
+                    },
+                    "schema": [],
+                    "linkedService": {
+                      "name": "lh_bronze",
+                      "properties": {
+                        "type": "Lakehouse",
+                        "typeProperties": {
+                          "artifactId": "d2559836-a747-4a0e-8965-932ace0e4333",
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "rootFolder": "Tables"
+                        },
+                        "annotations": []
+                      }
+                    },
+                    "annotations": []
+                  }
+                },
+                "translator": {
+                  "type": "TabularTranslator",
+                  "typeConversion": true,
+                  "typeConversionSettings": {
+                    "allowDataTruncation": true,
+                    "treatBooleanAsNumber": false
+                  }
+                },
+                "enableStaging": false
+              },
+              "policy": {
+                "timeout": "0.01:00:00",
+                "retry": 2,
+                "retryIntervalInSeconds": 60,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Copy table to bronze",
+              "dependsOn": []
+            },
+            {
+              "type": "TridentNotebook",
+              "typeProperties": {
+                "notebookId": "e50598cb-175c-4f60-842f-8ef0a11ac6df",
+                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                "parameters": {
+                  "source_schema": {
+                    "value": {
+                      "value": "@item().source_schema",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  },
+                  "source_table": {
+                    "value": {
+                      "value": "@item().source_table",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  },
+                  "rows_copied": {
+                    "value": {
+                      "value": "@coalesce(activity('Copy table to bronze').output?.rowsCopied, 0)",
+                      "type": "Expression"
+                    },
+                    "type": "int"
+                  },
+                  "loaded_at": {
+                    "value": {
+                      "value": "@pipeline().TriggerTime",
+                      "type": "Expression"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Log table load",
+              "dependsOn": [
+                {
+                  "activity": "Copy table to bronze",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "name": "For each table",
+        "dependsOn": [
+          {
+            "activity": "Filter active tables",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "67b7fd83-bca8-4a14-9cc8-69a7feaed17e",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.00:30:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 60,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Load NBU rates",
+        "description": "Курси НБУ (USD, PLN) → nbu.exchange_rates; період із shop.orders",
+        "dependsOn": [
+          {
+            "activity": "For each table",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "78eabee7-9b86-47fd-882e-24bd92081bde",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.00:10:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 60,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Cleanup backups",
+        "description": "",
+        "dependsOn": [
+          {
+            "activity": "For each table",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

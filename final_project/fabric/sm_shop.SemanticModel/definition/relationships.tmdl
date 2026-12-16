@@ -1,0 +1,40 @@
+relationship f3c7d15a-4347-b563-df97-93731eaae97a
+	fromColumn: fact_sales.date_key
+	toColumn: dim_date.date_key
+
+relationship 07289f38-981c-7b14-ee8e-f5f8b7df7ad0
+	fromColumn: fact_payments.date_key
+	toColumn: dim_date.date_key
+
+relationship baadd347-db75-9934-7be2-6bcbd9c62c96
+	fromColumn: fact_sales.customer_key
+	toColumn: dim_customer.customer_key
+
+relationship 90307f57-67b6-a063-df90-38a4695f4dfc
+	fromColumn: fact_payments.customer_key
+	toColumn: dim_customer.customer_key
+
+relationship 4abd8925-7a2d-531c-ce3e-a86066b46f1e
+	fromColumn: fact_payments.geography_key
+	toColumn: dim_geography.geography_key
+
+relationship 26337917-0abd-c857-cdb6-f8398848f010
+	fromColumn: fact_sales.geography_key
+	toColumn: dim_geography.geography_key
+
+relationship 77e9504c-93fd-0def-e0c3-968956684ae4
+	fromColumn: fact_sales.order_profile_key
+	toColumn: dim_order_profile.order_profile_key
+
+relationship 739cc56b-cf5f-246b-f12d-13794a895ddd
+	fromColumn: fact_sales.product_key
+	toColumn: dim_product.product_key
+
+relationship 80eacd97-efdb-24f5-85ac-34f82b6c6961
+	fromColumn: fact_sales.carrier_key
+	toColumn: dim_carrier.carrier_key
+
+relationship cddaf825-3168-05f6-1eb6-bbb1bc632242
+	fromColumn: fact_payments.order_profile_key
+	toColumn: dim_order_profile.order_profile_key
+

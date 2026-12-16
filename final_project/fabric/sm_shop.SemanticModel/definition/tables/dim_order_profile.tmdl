@@ -1,0 +1,51 @@
+table dim_order_profile
+	lineageTag: 8a697596-d686-4384-a860-6eb0451e373b
+	sourceLineageTag: [dbo].[dim_order_profile]
+
+	column order_profile_key
+		dataType: int64
+		formatString: 0
+		lineageTag: f44b57cc-8032-44d5-844d-363a035c1ce9
+		sourceLineageTag: order_profile_key
+		summarizeBy: none
+		sourceColumn: order_profile_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column payment_method
+		dataType: string
+		lineageTag: 737f0168-1f47-46dc-ac11-a229ab70a781
+		sourceLineageTag: payment_method
+		summarizeBy: none
+		sourceColumn: payment_method
+
+		annotation SummarizationSetBy = Automatic
+
+	column installments_count
+		dataType: int64
+		formatString: 0
+		lineageTag: 58c242b9-5272-44e8-946d-cae165cb4dde
+		sourceLineageTag: installments_count
+		summarizeBy: none
+		sourceColumn: installments_count
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column delivery_type
+		dataType: string
+		lineageTag: e4374b59-5ec5-408f-8b61-6d5b4bf228d2
+		sourceLineageTag: delivery_type
+		summarizeBy: none
+		sourceColumn: delivery_type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_order_profile = entity
+		mode: directLake
+		source
+			entityName: dim_order_profile
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

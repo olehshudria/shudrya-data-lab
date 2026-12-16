@@ -1,0 +1,87 @@
+table dim_geography
+	lineageTag: 4734d837-45fe-49ec-b95d-8e859c03d8eb
+	sourceLineageTag: [dbo].[dim_geography]
+
+	column geography_key
+		dataType: int64
+		formatString: 0
+		lineageTag: b9dc1f8a-2ae4-4ab7-aa3f-2659316ddef1
+		sourceLineageTag: geography_key
+		summarizeBy: none
+		sourceColumn: geography_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column city_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 424d7183-81a4-4f4e-8341-916dd0e1fe58
+		sourceLineageTag: city_id
+		summarizeBy: none
+		sourceColumn: city_id
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column city_name
+		dataType: string
+		lineageTag: 316f20d2-d48e-45f2-8f74-af8477390100
+		sourceLineageTag: city_name
+		summarizeBy: none
+		sourceColumn: city_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_name
+		dataType: string
+		lineageTag: 82098749-13f4-49b7-bb0e-59ba042163eb
+		sourceLineageTag: region_name
+		summarizeBy: none
+		sourceColumn: region_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column country_code
+		dataType: string
+		lineageTag: 10eca721-96f4-48f8-b428-67db893621d3
+		sourceLineageTag: country_code
+		summarizeBy: none
+		sourceColumn: country_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column country_name
+		dataType: string
+		lineageTag: f606059d-5ccd-451f-8b1a-b445392418f9
+		sourceLineageTag: country_name
+		summarizeBy: none
+		sourceColumn: country_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column currency_code
+		dataType: string
+		lineageTag: 35411580-1225-4ab5-93f9-eed8a1cbca3a
+		sourceLineageTag: currency_code
+		summarizeBy: none
+		sourceColumn: currency_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column timezone
+		dataType: string
+		lineageTag: dafbdf55-eeba-4c25-99e2-d29833051afe
+		sourceLineageTag: timezone
+		summarizeBy: none
+		sourceColumn: timezone
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_geography = entity
+		mode: directLake
+		source
+			entityName: dim_geography
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

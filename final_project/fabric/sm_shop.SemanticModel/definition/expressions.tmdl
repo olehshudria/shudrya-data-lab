@@ -1,0 +1,15 @@
+expression 'DirectLake - lh_gold' =
+		let
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/" & WorkspaceId & "/" & LakehouseId, [HierarchicalNavigation=true])
+		in
+		    Source
+	lineageTag: 09ebc352-fa3b-431d-98ce-a3fdab1e5581
+
+	annotation PBI_IncludeFutureArtifacts = False
+
+expression WorkspaceId = "a20f7e46-0b2f-4b83-b3da-6989857cc662" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 33499c8a-a10a-496b-bf21-39fdc88b79f8
+
+expression LakehouseId = "59ce95c5-62dc-46f9-93a0-dfdb69ec7edd" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 8a56a6b1-e9f4-457d-8845-8e1e1160615e
+

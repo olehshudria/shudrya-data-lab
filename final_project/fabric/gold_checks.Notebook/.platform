@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "gold_checks"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "cc1da06d-e74c-427d-aca9-1d83e96207b2"
+  }
+}

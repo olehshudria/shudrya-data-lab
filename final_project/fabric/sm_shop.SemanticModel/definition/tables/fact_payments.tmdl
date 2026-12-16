@@ -1,0 +1,274 @@
+table fact_payments
+	lineageTag: 69d9b3ae-3982-4bd1-8f4e-78cfa92dd345
+	sourceLineageTag: [dbo].[fact_payments]
+
+	measure 'Надійшло нетто USD' =
+			
+			SUM ( fact_payments[net_amount_usd] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 0054b407-b1f5-456a-9a10-d2be3d4e6d05
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Надійшло нетто (валюта)' =
+			
+			IF (
+			    HASONEVALUE ( fact_payments[currency_code] ),
+			    SUM ( fact_payments[net_amount] )
+			)
+		formatString: #,0.00
+		lineageTag: df187a36-f30e-4340-8185-823d22aebb25
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	/// Сума успішних повернень (refund) у USD, додатна
+	measure 'Повернено коштів USD' = CALCULATE ( SUM ( fact_payments[amount_usd] ), fact_payments[payment_type] = "refund", fact_payments[status] = "succeeded" )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Перша сторінка
+		lineageTag: b91bfa47-49b2-47b3-adcb-f04b36ba16ad
+
+	/// Невдалі платіжні спроби / усі платіжні спроби (payment)
+	measure 'Частка невдалих платежів' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_payments ), fact_payments[payment_type] = "payment", fact_payments[status] = "failed" ), CALCULATE ( COUNTROWS ( fact_payments ), fact_payments[payment_type] = "payment" ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Перша сторінка
+		lineageTag: 2898bb07-3470-4338-a5bf-87622b1a066f
+
+	/// Успішні оплати (payment, succeeded) у USD за датою платежу
+	measure 'Оплачено USD' = CALCULATE ( SUM ( fact_payments[amount_usd] ), fact_payments[payment_type] = "payment", fact_payments[status] = "succeeded" )
+		formatString: \$#,0
+		displayFolder: Третя сторінка
+		lineageTag: ab36589a-ff43-428b-b271-720aac7d879c
+
+	measure 'Частка повернень %' = DIVIDE ( [Повернено коштів USD], [Оплачено USD] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка
+		lineageTag: a9f807c9-98dd-4888-8c3e-b0c5bef2d38b
+
+	measure 'Невдалих спроб оплати' = CALCULATE ( COUNTROWS ( fact_payments ), fact_payments[payment_type] = "payment", fact_payments[status] = "failed" )
+		formatString: #,0
+		displayFolder: Третя сторінка
+		lineageTag: 5d49f7fc-a816-425c-9361-922e88731cac
+
+	/// Успішні платежі з номером розстрочки (installment_no заповнено)
+	measure 'Платежі розстрочки USD' = CALCULATE ( [Оплачено USD], NOT ISBLANK ( fact_payments[installment_no] ) )
+		formatString: \$#,0
+		displayFolder: Третя сторінка
+		lineageTag: a932be46-690a-4724-8284-942bb18a244a
+
+	measure 'Підпис · Нетто' = "оплачено $" & FORMAT ( [Оплачено USD] / 1e6, "#,0.00", "uk-UA" ) & "M · повернено $" & FORMAT ( [Повернено коштів USD] / 1e6, "#,0.00", "uk-UA" ) & "M"
+		displayFolder: Третя сторінка\Підписи
+		lineageTag: e33aef91-4759-4f3d-bffe-dbee10a4af33
+
+	column payment_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 5e539e94-bd5b-40a1-bad2-7cf4d8e5169e
+		sourceLineageTag: payment_id
+		summarizeBy: none
+		sourceColumn: payment_id
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column order_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 420dee72-6a1d-41bf-900b-3a77d5cb12fc
+		sourceLineageTag: order_id
+		summarizeBy: none
+		sourceColumn: order_id
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column installment_no
+		dataType: int64
+		formatString: 0
+		lineageTag: 45dff293-7b83-4e3d-857f-42e30b208735
+		sourceLineageTag: installment_no
+		summarizeBy: none
+		sourceColumn: installment_no
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 80261efb-bc10-4de2-8fad-067ae161df57
+		sourceLineageTag: date_key
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ee847494-ebf3-4d6b-9d22-3f9d845c76c2
+		sourceLineageTag: customer_key
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column geography_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7eadfcdc-423c-4b05-8d10-d2ba4ba06d9f
+		sourceLineageTag: geography_key
+		summarizeBy: none
+		sourceColumn: geography_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_profile_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6583de4b-359e-41da-93b5-b38cb11ec536
+		sourceLineageTag: order_profile_key
+		summarizeBy: none
+		sourceColumn: order_profile_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column payment_type
+		dataType: string
+		lineageTag: c680a15a-19b9-4e6d-ab4d-8d92e162f2d9
+		sourceLineageTag: payment_type
+		summarizeBy: none
+		sourceColumn: payment_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column method
+		dataType: string
+		lineageTag: 0f719003-73c7-4645-8efa-ded2616bd7ee
+		sourceLineageTag: method
+		summarizeBy: none
+		sourceColumn: method
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 2a569ffe-578e-44a3-96e8-c7cc9033a046
+		sourceLineageTag: status
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column currency_code
+		dataType: string
+		lineageTag: 460ef46a-dc44-49ad-85c5-9f01d129a818
+		sourceLineageTag: currency_code
+		summarizeBy: none
+		sourceColumn: currency_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: eb636e3c-3abe-44fe-9486-99293b833658
+		sourceLineageTag: amount
+		summarizeBy: none
+		sourceColumn: amount
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column net_amount
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: fe99d81e-eb6a-443e-a574-4a0ba16fbaf5
+		sourceLineageTag: net_amount
+		summarizeBy: none
+		sourceColumn: net_amount
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column fx_rate_uah
+		dataType: double
+		lineageTag: d076e180-725e-4042-b2aa-934abab28b2e
+		sourceLineageTag: fx_rate_uah
+		summarizeBy: none
+		sourceColumn: fx_rate_uah
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column usd_rate_uah
+		dataType: double
+		lineageTag: 2cfeb1d3-7b95-4d1b-bda1-2ab1b2285cc1
+		sourceLineageTag: usd_rate_uah
+		summarizeBy: none
+		sourceColumn: usd_rate_uah
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column amount_usd
+		dataType: double
+		lineageTag: 2b0e876f-16a8-4bc2-9686-275f45f3d532
+		sourceLineageTag: amount_usd
+		summarizeBy: sum
+		sourceColumn: amount_usd
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column net_amount_usd
+		dataType: double
+		lineageTag: 48dda01d-1bd5-4226-96b5-3c3ccc465469
+		sourceLineageTag: net_amount_usd
+		summarizeBy: sum
+		sourceColumn: net_amount_usd
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_payments = entity
+		mode: directLake
+		source
+			entityName: fact_payments
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

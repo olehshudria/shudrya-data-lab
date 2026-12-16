@@ -1,0 +1,85 @@
+table dim_product
+	lineageTag: 7d7f0825-30a0-455c-98ab-2c6b475ae95d
+	sourceLineageTag: [dbo].[dim_product]
+
+	column product_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 0c6ba619-e6be-4cc0-beb7-884c6c79e251
+		sourceLineageTag: product_key
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_id
+		dataType: int64
+		formatString: 0
+		lineageTag: d756884a-fa7c-427d-8d6f-ca19b809c597
+		sourceLineageTag: product_id
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column sku
+		dataType: string
+		lineageTag: 0538184c-a635-4c37-bde8-1f65137a7782
+		sourceLineageTag: sku
+		summarizeBy: none
+		sourceColumn: sku
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_name
+		dataType: string
+		lineageTag: 6c51e501-f298-45b3-b599-19b90578c7cc
+		sourceLineageTag: product_name
+		summarizeBy: none
+		sourceColumn: product_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column brand_name
+		dataType: string
+		lineageTag: 5e9665a7-390d-4789-b476-d89e3b953911
+		sourceLineageTag: brand_name
+		summarizeBy: none
+		sourceColumn: brand_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column department_name
+		dataType: string
+		lineageTag: 339218e1-474c-4457-ae1e-442894797a3e
+		sourceLineageTag: department_name
+		summarizeBy: none
+		sourceColumn: department_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column category_group_name
+		dataType: string
+		lineageTag: b35670a8-0d4d-4a7b-a8f0-992c99be5c30
+		sourceLineageTag: category_group_name
+		summarizeBy: none
+		sourceColumn: category_group_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column category_name
+		dataType: string
+		lineageTag: 3473c8be-4d3d-453b-bbea-d2dec9b0fda0
+		sourceLineageTag: category_name
+		summarizeBy: none
+		sourceColumn: category_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_product = entity
+		mode: directLake
+		source
+			entityName: dim_product
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

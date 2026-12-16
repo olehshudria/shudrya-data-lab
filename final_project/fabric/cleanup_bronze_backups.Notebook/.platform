@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "cleanup_bronze_backups"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "78eabee7-9b86-47fd-882e-24bd92081bde"
+  }
+}

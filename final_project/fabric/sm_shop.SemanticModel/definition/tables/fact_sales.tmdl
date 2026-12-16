@@ -1,0 +1,720 @@
+table fact_sales
+	lineageTag: 17c71033-d257-4595-8a46-c7e7b54627b3
+	sourceLineageTag: [dbo].[fact_sales]
+
+	measure 'Виручка USD' =
+			
+			CALCULATE ( SUM ( fact_sales[line_amount_usd] ), fact_sales[status] = "received" )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: e3a39f01-447f-414e-817f-deb8072fbafa
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Виручка (валюта)' =
+			
+			IF (
+			    HASONEVALUE ( fact_sales[currency_code] ),
+			    CALCULATE ( SUM ( fact_sales[line_amount] ), fact_sales[status] = "received" )
+			)
+		formatString: #,0.00
+		lineageTag: a0c60c34-9041-402c-b1a5-a15567218166
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	measure Замовлень =
+			
+			DISTINCTCOUNT ( fact_sales[order_id] )
+		formatString: #,0
+		lineageTag: a579180b-fa13-4d54-ad3b-af6b55caea43
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	measure 'Отримано замовлень' =
+			
+			CALCULATE ( [Замовлень], fact_sales[status] = "received" )
+		formatString: #,0
+		lineageTag: 075e4237-11c8-483b-832d-3cce6859f191
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	measure 'Середній чек USD' =
+			
+			DIVIDE ( [Виручка USD], [Отримано замовлень] )
+		formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+		lineageTag: 3566b0bb-1a7b-4d31-bbf3-b602d96c30a1
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	measure 'Продано одиниць' =
+			
+			CALCULATE ( SUM ( fact_sales[quantity] ), fact_sales[status] = "received" )
+		formatString: #,0
+		lineageTag: 845a435b-be33-47e9-99c3-a2077ff63c4d
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	measure 'Частка скасованих' =
+			
+			DIVIDE ( CALCULATE ( [Замовлень], fact_sales[status] = "cancelled" ), [Замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 3b6e9d29-f07b-4e76-b59e-5d2938ddb35e
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	measure Покупців =
+			
+			CALCULATE ( DISTINCTCOUNT ( dim_customer[customer_id] ), fact_sales )
+		formatString: #,0
+		lineageTag: f7458c6b-ef8c-45e4-935f-b3a5495ce277
+
+		changedProperty = Name
+
+		changedProperty = FormatString
+
+	/// Середня кількість рядків (товарів) в отриманому замовленні
+	measure 'Позицій у замовленні' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_sales ), fact_sales[status] = "received" ), [Отримано замовлень] )
+		formatString: 0.00
+		displayFolder: Перша сторінка
+		lineageTag: 082ba14f-070e-429c-8fca-f1aa0ab8ee9e
+
+	/// Виручка USD за той самий період попереднього року
+	measure 'Виручка USD мин. рік' = CALCULATE ( [Виручка USD], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Перша сторінка
+		lineageTag: c436ff3e-2763-4313-8340-7b1f4034680c
+
+	/// Зміна виручки USD до того самого періоду попереднього року
+	measure 'Виручка USD рік до року %' = VAR ly = [Виручка USD мин. рік] RETURN IF ( NOT ISBLANK ( ly ), DIVIDE ( [Виручка USD] - ly, ly ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Перша сторінка
+		lineageTag: d9438935-36f3-4271-bab2-876be91ac1a5
+
+	/// Частка поточного рядка у виручці USD за вибраними зрізами
+	measure 'Частка у виручці %' = DIVIDE ( [Виручка USD], CALCULATE ( [Виручка USD], ALLSELECTED () ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Перша сторінка
+		lineageTag: 29c1c793-f17d-4b84-92cd-67c421a69ae4
+
+	/// Частка покупців з двома і більше отриманими замовленнями в контексті
+	measure 'Повторних покупців %' = VAR c = CALCULATETABLE ( VALUES ( dim_customer[customer_id] ), CALCULATETABLE ( fact_sales, fact_sales[status] = "received" ) ) VAR r = COUNTROWS ( FILTER ( c, CALCULATE ( [Отримано замовлень] ) >= 2 ) ) RETURN DIVIDE ( r, COUNTROWS ( c ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Перша сторінка
+		lineageTag: 7938ee43-96c4-4420-9e4b-1513f3c3387c
+
+	/// Замовлення в проміжних статусах (new, confirmed, awaiting_payment, packed, shipped, arrived)
+	measure 'Замовлень у дорозі' = CALCULATE ( [Замовлень], NOT fact_sales[status] IN { "received", "cancelled", "returned_to_sender" } )
+		formatString: #,0
+		displayFolder: Перша сторінка
+		lineageTag: 9e0bacb7-72f1-43a9-bb92-ba1434e90b2b
+
+	/// Замовлення зі статусом returned_to_sender
+	measure 'Повернено відправнику' = CALCULATE ( [Замовлень], fact_sales[status] = "returned_to_sender" )
+		formatString: #,0
+		displayFolder: Перша сторінка
+		lineageTag: 385ee423-f56d-4631-a6cc-0852af31dab7
+
+	/// Замовлення зі статусом cancelled
+	measure 'Скасовано замовлень' = CALCULATE ( [Замовлень], fact_sales[status] = "cancelled" )
+		formatString: #,0
+		displayFolder: Перша сторінка
+		lineageTag: 6f26d1ea-66e7-4750-939c-455dfa261160
+
+	/// Покупці з хоча б одним отриманим замовленням у контексті (стійка до SCD2)
+	measure 'Покупців з отриманими' = CALCULATE ( DISTINCTCOUNT ( dim_customer[customer_id] ), CALCULATETABLE ( fact_sales, fact_sales[status] = "received" ) )
+		formatString: #,0
+		displayFolder: Перша сторінка
+		lineageTag: 60ddb832-8956-46cc-81dd-36cd91b01d9e
+
+	measure 'Виручка на покупця USD' = DIVIDE ( [Виручка USD], [Покупців з отриманими] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Перша сторінка
+		lineageTag: 9de2c7b4-7acd-4a34-9508-82757767f4b7
+
+	measure 'Підпис · Виручка' = "UA " & FORMAT ( CALCULATE ( [Виручка USD], dim_geography[country_code] = "UA" ) / 1e6, "#,0.00", "uk-UA" ) & " млн $ · PL " & FORMAT ( CALCULATE ( [Виручка USD], dim_geography[country_code] = "PL" ) / 1e6, "#,0.00", "uk-UA" ) & " млн $"
+		displayFolder: Перша сторінка\Підписи
+		lineageTag: 18b95ac1-09d9-4d0b-86b4-ad360c06b94c
+
+	measure 'Підпис · Покупців' = "з отриманими замовленнями · UA " & FORMAT ( CALCULATE ( [Покупців з отриманими], dim_geography[country_code] = "UA" ), "#,0", "uk-UA" ) & " · PL " & FORMAT ( CALCULATE ( [Покупців з отриманими], dim_geography[country_code] = "PL" ), "#,0", "uk-UA" )
+		displayFolder: Перша сторінка\Підписи
+		lineageTag: 3abbd09c-6d33-4ba6-a82b-722dc3ecc531
+
+	measure 'Підпис · Повторні' = "2+ отримані замовлення · UA " & FORMAT ( CALCULATE ( [Повторних покупців %], dim_geography[country_code] = "UA" ), "0.0%", "uk-UA" ) & " · PL " & FORMAT ( CALCULATE ( [Повторних покупців %], dim_geography[country_code] = "PL" ), "0.0%", "uk-UA" )
+		displayFolder: Перша сторінка\Підписи
+		lineageTag: 0a5218d2-ba16-4d40-a620-8f7dadded2ed
+
+	measure 'Підпис · На покупця' = "UA " & FORMAT ( CALCULATE ( [Виручка на покупця USD], dim_geography[country_code] = "UA" ), "#,0", "uk-UA" ) & " $ · PL " & FORMAT ( CALCULATE ( [Виручка на покупця USD], dim_geography[country_code] = "PL" ), "#,0", "uk-UA" ) & " $"
+		displayFolder: Перша сторінка\Підписи
+		lineageTag: 3f913e07-a53b-401e-a125-13df7c63b883
+
+	/// Підпис групи за номером рядка. Номер групи береться з dim_customer[customer_id] (1..5) у візуалі — заміна колонки без змін у Gold; не залежить від зрізу дати.
+	measure 'Група · Назва' = IF ( ISINSCOPE ( dim_customer[customer_id] ), IF ( NOT ISBLANK ( [Група · Покупців] ), SWITCH ( SELECTEDVALUE ( dim_customer[customer_id] ), 1, "1 замовлення", 2, "2 замовлення", 3, "3 замовлення", 4, "4 замовлення", 5, "5 і більше" ) ), "Всього" )
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: 50fd364a-1485-455e-83f6-91a4fd2a64da
+
+	/// Покупці групи N отриманих замовлень (N = номер рядка з dim_customer[customer_id] 1..5 у візуалі, 5 = 5+); у підсумку — усі покупці
+	measure 'Група · Покупців' =
+			VAR n = IF ( ISINSCOPE ( dim_customer[customer_id] ), SELECTEDVALUE ( dim_customer[customer_id] ) )
+			RETURN
+			    CALCULATE (
+			        VAR c = ADDCOLUMNS ( CALCULATETABLE ( VALUES ( dim_customer[customer_id] ), CALCULATETABLE ( fact_sales, fact_sales[status] = "received" ) ), "@n", CALCULATE ( [Отримано замовлень] ) )
+			        RETURN COUNTROWS ( FILTER ( c, ISBLANK ( n ) || IF ( n = 5, [@n] >= 5, [@n] = n ) ) ),
+			        REMOVEFILTERS ( dim_customer[customer_id] )
+			    )
+		formatString: #,0
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: 5acdb777-ab9e-4956-9907-4ce3ba494b88
+
+	measure 'Група · Виручка USD' =
+			VAR n = IF ( ISINSCOPE ( dim_customer[customer_id] ), SELECTEDVALUE ( dim_customer[customer_id] ) )
+			RETURN
+			    CALCULATE (
+			        VAR c = ADDCOLUMNS ( CALCULATETABLE ( VALUES ( dim_customer[customer_id] ), CALCULATETABLE ( fact_sales, fact_sales[status] = "received" ) ), "@n", CALCULATE ( [Отримано замовлень] ), "@r", CALCULATE ( [Виручка USD] ) )
+			        RETURN SUMX ( FILTER ( c, ISBLANK ( n ) || IF ( n = 5, [@n] >= 5, [@n] = n ) ), [@r] ),
+			        REMOVEFILTERS ( dim_customer[customer_id] )
+			    )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: 532bc416-cc3e-44f2-8366-20cca36880d7
+
+	measure 'Група · Покупців UA' = CALCULATE ( [Група · Покупців], KEEPFILTERS ( dim_geography[country_code] = "UA" ) )
+		formatString: #,0
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: 88e55b5b-330b-4218-a89a-e8e289e240c2
+
+	measure 'Група · Покупців PL' = CALCULATE ( [Група · Покупців], KEEPFILTERS ( dim_geography[country_code] = "PL" ) )
+		formatString: #,0
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: 0959cf61-7107-4bc5-b18a-102c46c6454b
+
+	measure 'Група · Виручка USD UA' = CALCULATE ( [Група · Виручка USD], KEEPFILTERS ( dim_geography[country_code] = "UA" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: f57c9281-a81d-4980-bcf2-267e7287ed03
+
+	measure 'Група · Виручка USD PL' = CALCULATE ( [Група · Виручка USD], KEEPFILTERS ( dim_geography[country_code] = "PL" ) )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: 98364975-83ad-4096-b4f3-4c6c94a4ff13
+
+	measure 'Група · Частка покупців' = DIVIDE ( [Група · Покупців], CALCULATE ( [Покупців з отриманими], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: e473d4e1-e005-4d81-967f-08c8fa6dfaf4
+
+	measure 'Група · Частка виручки' = DIVIDE ( [Група · Виручка USD], CALCULATE ( [Виручка USD], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: 62bc8b7d-3b1c-4019-9523-39e7d23d02f9
+
+	measure 'Група · Виручка на покупця' = DIVIDE ( [Група · Виручка USD], [Група · Покупців] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Перша сторінка\Групи покупців
+		lineageTag: f7e52998-d6b1-49a7-b5bc-bbbdccee99a6
+
+	/// Копія [Виручка USD] для окремої колонки зі смугою даних без тексту
+	measure 'Смуга · Виручка USD' =
+			IF (
+			    ISINSCOPE ( dim_geography[region_name] ) || ISINSCOPE ( dim_product[category_name] ) || ISINSCOPE ( dim_product[brand_name] )
+			        || ISINSCOPE ( dim_order_profile[payment_method] ) || ISINSCOPE ( dim_order_profile[delivery_type] ),
+			    [Виручка USD]
+			)
+		formatString: \$#,0
+		displayFolder: Перша сторінка\Смуги
+		lineageTag: f33b74ae-35c7-4ea9-a221-d4a1ef818c66
+
+	measure 'Смуга · Група · Покупців' = IF ( ISINSCOPE ( dim_customer[customer_id] ), [Група · Покупців] )
+		formatString: #,0
+		displayFolder: Перша сторінка\Смуги
+		lineageTag: dac6d4cb-8c71-4c55-8686-446707737a83
+
+	measure 'Смуга · Група · Виручка USD' = IF ( ISINSCOPE ( dim_customer[customer_id] ), [Група · Виручка USD] )
+		formatString: \$#,0
+		displayFolder: Перша сторінка\Смуги
+		lineageTag: 1a56fb36-2377-4c8b-b437-a0c99631ad88
+
+	measure 'Середня ціна одиниці USD' = DIVIDE ( [Виручка USD], [Продано одиниць] )
+		formatString: \$#,0
+		displayFolder: Друга сторінка
+		lineageTag: 4eb56eb1-9e73-4107-8fdf-4a05fa9bf556
+
+	/// Товари (product_id) хоча б з одним отриманим замовленням у контексті
+	measure 'Товарів з продажами' = CALCULATE ( DISTINCTCOUNT ( dim_product[product_id] ), CALCULATETABLE ( fact_sales, fact_sales[status] = "received" ) )
+		formatString: #,0
+		displayFolder: Друга сторінка
+		lineageTag: ed365261-966e-4dd9-948e-5e76baf7a178
+
+	measure 'Брендів з продажами' = CALCULATE ( DISTINCTCOUNT ( dim_product[brand_name] ), CALCULATETABLE ( fact_sales, fact_sales[status] = "received" ) )
+		formatString: #,0
+		displayFolder: Друга сторінка
+		lineageTag: 18339580-e1ff-4d6d-adae-70da3db59c3c
+
+	/// Парето: частка виручки цього бренду разом з усіма більшими брендами серед вибраних
+	measure 'Накопичена частка бренду %' =
+			VAR cur = ROUND ( [Виручка USD], 0 )
+			VAR t = ADDCOLUMNS ( ALLSELECTED ( dim_product[brand_name] ), "@r", ROUND ( [Виручка USD], 0 ) )
+			RETURN IF ( NOT ISBLANK ( cur ), DIVIDE ( SUMX ( FILTER ( t, [@r] >= cur ), [@r] ), SUMX ( t, [@r] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Друга сторінка
+		lineageTag: a9d718b3-620f-42a3-9833-1052a3be64b6
+
+	measure 'Ранг бренду' =
+			VAR cur = ROUND ( [Виручка USD], 0 )
+			RETURN IF ( ISINSCOPE ( dim_product[brand_name] ) && NOT ISBLANK ( cur ), RANKX ( ALLSELECTED ( dim_product[brand_name] ), ROUND ( [Виручка USD], 0 ), cur, DESC, DENSE ) )
+		formatString: 0
+		displayFolder: Друга сторінка
+		lineageTag: 382b1417-540b-48ed-8177-eac7cb07f305
+
+	/// Виручка останнього року у виборі (повний рік) до попереднього повного року; зрізи за датою всередині року не враховуються
+	measure 'Зміна виручки за рік %' =
+			VAR y = MAX ( dim_date[year] )
+			VAR cur = CALCULATE ( [Виручка USD], REMOVEFILTERS ( dim_date ), dim_date[year] = y )
+			VAR prev = CALCULATE ( [Виручка USD], REMOVEFILTERS ( dim_date ), dim_date[year] = y - 1 )
+			RETURN IF ( NOT ISBLANK ( prev ) && NOT ISBLANK ( cur ), DIVIDE ( cur - prev, prev ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Друга сторінка
+		lineageTag: f82f0c55-d33a-4768-a6b4-d7b249e2552c
+
+	measure 'Підпис · Одиниці' = "у " & FORMAT ( [Отримано замовлень], "#,0", "uk-UA" ) & " отриманих замовленнях"
+		displayFolder: Перша сторінка\Підписи
+		lineageTag: ba02811a-ceb9-4d24-af7f-cca820324025
+
+	measure 'Підпис · Ціна' = "UA " & FORMAT ( CALCULATE ( [Середня ціна одиниці USD], dim_geography[country_code] = "UA" ), "#,0", "uk-UA" ) & " $ · PL " & FORMAT ( CALCULATE ( [Середня ціна одиниці USD], dim_geography[country_code] = "PL" ), "#,0", "uk-UA" ) & " $"
+		displayFolder: Перша сторінка\Підписи
+		lineageTag: 7bdafd55-6076-4c27-9c89-dd99f6f22fff
+
+	measure 'Підпис · Товари' = "брендів: " & FORMAT ( [Брендів з продажами], "#,0", "uk-UA" ) & " · у каталозі: " & FORMAT ( CALCULATE ( DISTINCTCOUNT ( dim_product[product_id] ), REMOVEFILTERS ( dim_product ), dim_product[product_key] <> -1 ), "#,0", "uk-UA" )
+		displayFolder: Перша сторінка\Підписи
+		lineageTag: 3a33e9cb-7c83-41a9-9cbd-cbf48ea77af6
+
+	/// Колір шрифту для [Зміна виручки за рік %]: зелений — ріст, червоний — падіння (умовне форматування за значенням поля)
+	measure 'Колір · Зміна за рік' =
+			VAR x = [Зміна виручки за рік %]
+			RETURN IF ( NOT ISBLANK ( x ), IF ( x >= 0, "#2C5234", "#A12F2F" ) )
+		displayFolder: Друга сторінка
+		lineageTag: fb090d7b-84af-44b8-a026-26e9f46a91ef
+
+	measure 'Частка розстрочки %' = DIVIDE ( CALCULATE ( [Отримано замовлень], dim_order_profile[payment_method] = "installments" ), [Отримано замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка
+		lineageTag: 449187b9-deaa-4952-97ef-6ca56abdbdde
+
+	measure 'Частка онлайн-оплати %' = DIVIDE ( CALCULATE ( [Отримано замовлень], dim_order_profile[payment_method] = "card_online" ), [Отримано замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка
+		lineageTag: 253841ec-abf0-49a9-80fc-802009e0f642
+
+	/// Частка отриманих замовлень з доставкою у пункт видачі
+	measure 'Частка самовивозу %' = DIVIDE ( CALCULATE ( [Отримано замовлень], dim_order_profile[delivery_type] = "pickup_point" ), [Отримано замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка
+		lineageTag: d3a79139-d61d-4585-9ab7-23acb6d19cc9
+
+	/// Повернено відправнику / усі замовлення
+	measure 'Частка невикупу %' = DIVIDE ( [Повернено відправнику], [Замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка
+		lineageTag: 1a5c8fc1-dcf9-4a0e-88ed-81a56ab1e92b
+
+	measure 'Конверсія в отримані %' = DIVIDE ( [Отримано замовлень], [Замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка
+		lineageTag: 170bb595-31cd-48ff-90ff-d8c0980bf1dc
+
+	/// Частка отриманих замовлень з оплатою карткою онлайн у поточному контексті (серія стовпця замість легенди payment_method — без нових колонок, з українською назвою)
+	measure 'Частка · Картка онлайн' = DIVIDE ( CALCULATE ( [Отримано замовлень], KEEPFILTERS ( dim_order_profile[payment_method] = "card_online" ) ), [Отримано замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Частки для стовпців
+		lineageTag: 8f06a700-29fa-4885-98db-8e0b07687d9c
+
+	/// Частка отриманих замовлень з післяплатою
+	measure 'Частка · Післяплата' = DIVIDE ( CALCULATE ( [Отримано замовлень], KEEPFILTERS ( dim_order_profile[payment_method] = "cash_on_delivery" ) ), [Отримано замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Частки для стовпців
+		lineageTag: ba635ef1-4dec-486b-b1c1-747012da8f1e
+
+	/// Частка отриманих замовлень у розстрочку
+	measure 'Частка · Розстрочка' = DIVIDE ( CALCULATE ( [Отримано замовлень], KEEPFILTERS ( dim_order_profile[payment_method] = "installments" ) ), [Отримано замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Частки для стовпців
+		lineageTag: 02ccad2d-bc57-401a-a3a4-877162c32bcd
+
+	/// Частка отриманих замовлень з доставкою в пункт видачі
+	measure 'Частка · Пункт видачі' = DIVIDE ( CALCULATE ( [Отримано замовлень], KEEPFILTERS ( dim_order_profile[delivery_type] = "pickup_point" ) ), [Отримано замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Частки для стовпців
+		lineageTag: df9a4021-385c-446e-bea7-1ba98434ce89
+
+	/// Частка отриманих замовлень з кур'єрською доставкою
+	measure 'Частка · Кур''єр' = DIVIDE ( CALCULATE ( [Отримано замовлень], KEEPFILTERS ( dim_order_profile[delivery_type] = "courier" ) ), [Отримано замовлень] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Частки для стовпців
+		lineageTag: 00548237-6d45-4d86-b0c5-a36e09cc6e76
+
+	measure 'Підпис · Онлайн' = "UA " & FORMAT ( CALCULATE ( [Частка онлайн-оплати %], dim_geography[country_code] = "UA" ), "0.0%", "uk-UA" ) & " · PL " & FORMAT ( CALCULATE ( [Частка онлайн-оплати %], dim_geography[country_code] = "PL" ), "0.0%", "uk-UA" ) & " отриманих замовлень"
+		displayFolder: Третя сторінка\Підписи
+		lineageTag: 3872e754-79f0-4aa0-b484-2ba08c6389b9
+
+	measure 'Підпис · Розстрочка' = "UA " & FORMAT ( CALCULATE ( [Частка розстрочки %], dim_geography[country_code] = "UA" ), "0.0%", "uk-UA" ) & " · PL " & FORMAT ( CALCULATE ( [Частка розстрочки %], dim_geography[country_code] = "PL" ), "0.0%", "uk-UA" )
+		displayFolder: Третя сторінка\Підписи
+		lineageTag: e6335a0f-9a8a-4323-a3c7-5051ac30fe12
+
+	measure 'Підпис · Самовивіз' = "UA " & FORMAT ( CALCULATE ( [Частка самовивозу %], dim_geography[country_code] = "UA" ), "0.0%", "uk-UA" ) & " · PL " & FORMAT ( CALCULATE ( [Частка самовивозу %], dim_geography[country_code] = "PL" ), "0.0%", "uk-UA" ) & " · решта — кур'єр"
+		displayFolder: Третя сторінка\Підписи
+		lineageTag: 6aa8415f-d2ad-4f8d-8892-3d5781e1aa2a
+
+	measure 'Оплата · Оформлено' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Замовлень], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( ALL ( dim_order_profile[payment_method], dim_order_profile[installments_count] ), SWITCH ( r, 1, dim_order_profile[payment_method] = "card_online", 2, dim_order_profile[payment_method] = "cash_on_delivery", 3, dim_order_profile[payment_method] = "installments", dim_order_profile[payment_method] & dim_order_profile[installments_count] = SWITCH ( r, 4, "installments3", 5, "installments4", 6, "installments6", 7, "installments10", 8, "installments12" ) ) ) ) ), CALCULATE ( [Замовлень], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: #,0
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: e5fe8360-ab72-4dc3-8054-033f02762484
+
+	measure 'Оплата · Отримано' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Отримано замовлень], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( ALL ( dim_order_profile[payment_method], dim_order_profile[installments_count] ), SWITCH ( r, 1, dim_order_profile[payment_method] = "card_online", 2, dim_order_profile[payment_method] = "cash_on_delivery", 3, dim_order_profile[payment_method] = "installments", dim_order_profile[payment_method] & dim_order_profile[installments_count] = SWITCH ( r, 4, "installments3", 5, "installments4", 6, "installments6", 7, "installments10", 8, "installments12" ) ) ) ) ), CALCULATE ( [Отримано замовлень], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: #,0
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: 0a1aee0d-bdfc-49c0-8935-776366f91166
+
+	measure 'Оплата · Конверсія' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Конверсія в отримані %], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( ALL ( dim_order_profile[payment_method], dim_order_profile[installments_count] ), SWITCH ( r, 1, dim_order_profile[payment_method] = "card_online", 2, dim_order_profile[payment_method] = "cash_on_delivery", 3, dim_order_profile[payment_method] = "installments", dim_order_profile[payment_method] & dim_order_profile[installments_count] = SWITCH ( r, 4, "installments3", 5, "installments4", 6, "installments6", 7, "installments10", 8, "installments12" ) ) ) ) ), CALCULATE ( [Конверсія в отримані %], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: 522c9ed0-f201-4052-a969-a9418461e2f0
+
+	measure 'Оплата · Виручка' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Виручка USD], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( ALL ( dim_order_profile[payment_method], dim_order_profile[installments_count] ), SWITCH ( r, 1, dim_order_profile[payment_method] = "card_online", 2, dim_order_profile[payment_method] = "cash_on_delivery", 3, dim_order_profile[payment_method] = "installments", dim_order_profile[payment_method] & dim_order_profile[installments_count] = SWITCH ( r, 4, "installments3", 5, "installments4", 6, "installments6", 7, "installments10", 8, "installments12" ) ) ) ) ), CALCULATE ( [Виручка USD], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: \$#,0
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: d0163daf-4cb8-4b59-925b-140edb866c35
+
+	measure 'Оплата · Сер. чек' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Середній чек USD], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( ALL ( dim_order_profile[payment_method], dim_order_profile[installments_count] ), SWITCH ( r, 1, dim_order_profile[payment_method] = "card_online", 2, dim_order_profile[payment_method] = "cash_on_delivery", 3, dim_order_profile[payment_method] = "installments", dim_order_profile[payment_method] & dim_order_profile[installments_count] = SWITCH ( r, 4, "installments3", 5, "installments4", 6, "installments6", 7, "installments10", 8, "installments12" ) ) ) ) ), CALCULATE ( [Середній чек USD], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: \$#,0
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: 7f46bf11-d974-4850-98c7-b2d15e643e55
+
+	measure 'Оплата · Скасовано' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Частка скасованих], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( ALL ( dim_order_profile[payment_method], dim_order_profile[installments_count] ), SWITCH ( r, 1, dim_order_profile[payment_method] = "card_online", 2, dim_order_profile[payment_method] = "cash_on_delivery", 3, dim_order_profile[payment_method] = "installments", dim_order_profile[payment_method] & dim_order_profile[installments_count] = SWITCH ( r, 4, "installments3", 5, "installments4", 6, "installments6", 7, "installments10", 8, "installments12" ) ) ) ) ), CALCULATE ( [Частка скасованих], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: 5c4ebf1a-add5-4d89-9cdb-0c8996152019
+
+	measure 'Оплата · Невикуп' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Частка невикупу %], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( ALL ( dim_order_profile[payment_method], dim_order_profile[installments_count] ), SWITCH ( r, 1, dim_order_profile[payment_method] = "card_online", 2, dim_order_profile[payment_method] = "cash_on_delivery", 3, dim_order_profile[payment_method] = "installments", dim_order_profile[payment_method] & dim_order_profile[installments_count] = SWITCH ( r, 4, "installments3", 5, "installments4", 6, "installments6", 7, "installments10", 8, "installments12" ) ) ) ) ), CALCULATE ( [Частка невикупу %], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: b16cc316-72d6-495b-8d7c-2119b4c7d56a
+
+	measure 'Оплата · Частка' = DIVIDE ( [Оплата · Виручка], CALCULATE ( [Виручка USD], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: 1b053972-5601-4f8f-826f-bb0b23b3bad3
+
+	measure 'Оплата · Смуга' = IF ( ISINSCOPE ( dim_customer[customer_id] ) && NOT ( SELECTEDVALUE ( dim_customer[customer_id] ) IN { 3 } ), [Оплата · Виручка] )
+		formatString: \$#,0
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: 069b7f7e-f7e3-40d8-bad7-5e5f40d0bc6a
+
+	measure 'Оплата · Колір невикупу' = VAR x = [Оплата · Невикуп] RETURN IF ( NOT ISBLANK ( x ), IF ( x >= 0.05, "#A12F2F", "#000000" ) )
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: 491de758-3960-4d35-a816-54a50576628b
+
+	measure 'Доставка · Оформлено' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Замовлень], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( CROSSJOIN ( ALL ( dim_order_profile[delivery_type] ), ALL ( dim_carrier[carrier_name] ) ), SWITCH ( r, 1, dim_order_profile[delivery_type] = "pickup_point", 4, dim_order_profile[delivery_type] = "courier", dim_order_profile[delivery_type] & dim_carrier[carrier_name] = SWITCH ( r, 2, "pickup_pointНова Пошта", 3, "pickup_pointInPost", 5, "courierНова Пошта", 6, "courierInPost" ) ) ) ) ), CALCULATE ( [Замовлень], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: #,0
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: d3e36eac-cb20-4a99-9f3a-d10e849cceb3
+
+	measure 'Доставка · Отримано' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Отримано замовлень], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( CROSSJOIN ( ALL ( dim_order_profile[delivery_type] ), ALL ( dim_carrier[carrier_name] ) ), SWITCH ( r, 1, dim_order_profile[delivery_type] = "pickup_point", 4, dim_order_profile[delivery_type] = "courier", dim_order_profile[delivery_type] & dim_carrier[carrier_name] = SWITCH ( r, 2, "pickup_pointНова Пошта", 3, "pickup_pointInPost", 5, "courierНова Пошта", 6, "courierInPost" ) ) ) ) ), CALCULATE ( [Отримано замовлень], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: #,0
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: 9619c1a3-eafe-42bc-8ef0-872ffe79acbd
+
+	measure 'Доставка · Конверсія' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Конверсія в отримані %], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( CROSSJOIN ( ALL ( dim_order_profile[delivery_type] ), ALL ( dim_carrier[carrier_name] ) ), SWITCH ( r, 1, dim_order_profile[delivery_type] = "pickup_point", 4, dim_order_profile[delivery_type] = "courier", dim_order_profile[delivery_type] & dim_carrier[carrier_name] = SWITCH ( r, 2, "pickup_pointНова Пошта", 3, "pickup_pointInPost", 5, "courierНова Пошта", 6, "courierInPost" ) ) ) ) ), CALCULATE ( [Конверсія в отримані %], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: 395c81f9-4d2f-47aa-8eba-75ae0cd3b56c
+
+	measure 'Доставка · Виручка' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Виручка USD], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( CROSSJOIN ( ALL ( dim_order_profile[delivery_type] ), ALL ( dim_carrier[carrier_name] ) ), SWITCH ( r, 1, dim_order_profile[delivery_type] = "pickup_point", 4, dim_order_profile[delivery_type] = "courier", dim_order_profile[delivery_type] & dim_carrier[carrier_name] = SWITCH ( r, 2, "pickup_pointНова Пошта", 3, "pickup_pointInPost", 5, "courierНова Пошта", 6, "courierInPost" ) ) ) ) ), CALCULATE ( [Виручка USD], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: \$#,0
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: 4ec56d73-0708-4bdd-bd54-bc4a211c22bd
+
+	measure 'Доставка · Сер. чек' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Середній чек USD], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( CROSSJOIN ( ALL ( dim_order_profile[delivery_type] ), ALL ( dim_carrier[carrier_name] ) ), SWITCH ( r, 1, dim_order_profile[delivery_type] = "pickup_point", 4, dim_order_profile[delivery_type] = "courier", dim_order_profile[delivery_type] & dim_carrier[carrier_name] = SWITCH ( r, 2, "pickup_pointНова Пошта", 3, "pickup_pointInPost", 5, "courierНова Пошта", 6, "courierInPost" ) ) ) ) ), CALCULATE ( [Середній чек USD], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: \$#,0
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: 52139c5b-9995-4aeb-bcc0-9435447cfd59
+
+	measure 'Доставка · Скасовано' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Частка скасованих], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( CROSSJOIN ( ALL ( dim_order_profile[delivery_type] ), ALL ( dim_carrier[carrier_name] ) ), SWITCH ( r, 1, dim_order_profile[delivery_type] = "pickup_point", 4, dim_order_profile[delivery_type] = "courier", dim_order_profile[delivery_type] & dim_carrier[carrier_name] = SWITCH ( r, 2, "pickup_pointНова Пошта", 3, "pickup_pointInPost", 5, "courierНова Пошта", 6, "courierInPost" ) ) ) ) ), CALCULATE ( [Частка скасованих], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: 39061fc7-bad9-4334-893e-d87bec8eafb1
+
+	measure 'Доставка · Невикуп' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), CALCULATE ( [Частка невикупу %], REMOVEFILTERS ( dim_customer[customer_id] ), KEEPFILTERS ( FILTER ( CROSSJOIN ( ALL ( dim_order_profile[delivery_type] ), ALL ( dim_carrier[carrier_name] ) ), SWITCH ( r, 1, dim_order_profile[delivery_type] = "pickup_point", 4, dim_order_profile[delivery_type] = "courier", dim_order_profile[delivery_type] & dim_carrier[carrier_name] = SWITCH ( r, 2, "pickup_pointНова Пошта", 3, "pickup_pointInPost", 5, "courierНова Пошта", 6, "courierInPost" ) ) ) ) ), CALCULATE ( [Частка невикупу %], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: 4b73167c-f227-4165-b88b-60903fe72143
+
+	measure 'Доставка · Частка' = DIVIDE ( [Доставка · Виручка], CALCULATE ( [Виручка USD], REMOVEFILTERS ( dim_customer[customer_id] ) ) )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: a7909c14-19b7-4f0f-b645-1cf3c581f81c
+
+	measure 'Доставка · Смуга' = IF ( ISINSCOPE ( dim_customer[customer_id] ) && NOT ( SELECTEDVALUE ( dim_customer[customer_id] ) IN { 1, 4 } ), [Доставка · Виручка] )
+		formatString: \$#,0
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: 271ebb75-6ea4-4a96-9d1f-ea26c9f6d259
+
+	measure 'Доставка · Колір невикупу' = VAR x = [Доставка · Невикуп] RETURN IF ( NOT ISBLANK ( x ), IF ( x >= 0.05, "#A12F2F", "#000000" ) )
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: 43489a64-9015-4c13-9e71-1c3fe20fec08
+
+	measure 'Оплата · Назва' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), IF ( NOT ISBLANK ( [Оплата · Оформлено] ), SWITCH ( r, 1, "Картка онлайн", 2, "Післяплата", 3, "Розстрочка", 4, UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&"3 платежі", 5, UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&"4 платежі", 6, UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&"6 платежів", 7, UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&"10 платежів", 8, UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&"12 платежів" ) ), "Всього" )
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: 6fba583c-a5bf-478e-844c-94ca7dada2bb
+
+	measure 'Доставка · Назва' = VAR r = SELECTEDVALUE ( dim_customer[customer_id] ) RETURN IF ( ISINSCOPE ( dim_customer[customer_id] ), IF ( NOT ISBLANK ( [Доставка · Оформлено] ), SWITCH ( r, 1, "Пункт видачі", 2, UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&"Нова Пошта (UA)", 3, UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&"InPost (PL)", 4, "Кур'єр", 5, UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&"Нова Пошта (UA)", 6, UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&UNICHAR(160)&"InPost (PL)" ) ), "Всього" )
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: 2eeb90fb-d846-4626-b1e2-3b6b3a4bc4aa
+
+	measure 'Доставка · Фон' = IF ( ISINSCOPE ( dim_customer[customer_id] ) && SELECTEDVALUE ( dim_customer[customer_id] ) IN { 1, 4 }, "#E8EFEA" )
+		displayFolder: Третя сторінка\Таблиця доставки
+		lineageTag: afed7a50-931d-4c7a-ac6f-1d6bc2547046
+
+	measure 'Оплата · Фон' = IF ( ISINSCOPE ( dim_customer[customer_id] ) && SELECTEDVALUE ( dim_customer[customer_id] ) IN { 3 }, "#E8EFEA" )
+		displayFolder: Третя сторінка\Таблиця оплат
+		lineageTag: ce42fed4-1b65-426b-aab0-c6f9a7550cad
+
+	/// Колір шрифту колонки «№»: у рядку підсумку збігається з фоном, щоб сховати англійське «Total»
+	measure 'Таблиця · Колір №' = IF ( ISINSCOPE ( dim_customer[customer_id] ), "#000000", "#E0E9E2" )
+		displayFolder: Третя сторінка
+		lineageTag: b73df73b-f61b-459d-8cae-81bfdde30c46
+
+	column order_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 6adae322-b499-425e-9bc5-c769a9efb489
+		sourceLineageTag: order_id
+		summarizeBy: none
+		sourceColumn: order_id
+
+		changedProperty = IsHidden
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column product_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 52df8127-6770-4922-8d1d-ccabbd195959
+		sourceLineageTag: product_id
+		summarizeBy: none
+		sourceColumn: product_id
+
+		changedProperty = IsHidden
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0a5a03df-1b02-4d00-9fbb-742a11277bea
+		sourceLineageTag: date_key
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 192214ee-f2d1-4cd3-8d7a-6c33366ac293
+		sourceLineageTag: customer_key
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3ac5d2d4-0d0e-4950-a0ac-6712f95ca663
+		sourceLineageTag: product_key
+		summarizeBy: none
+		sourceColumn: product_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column geography_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f0213548-381f-408b-a8d8-8ceea5954db7
+		sourceLineageTag: geography_key
+		summarizeBy: none
+		sourceColumn: geography_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column carrier_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 01d9d11d-ee50-4846-bf24-d8a479eba336
+		sourceLineageTag: carrier_key
+		summarizeBy: none
+		sourceColumn: carrier_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_profile_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b50e76c4-fedf-45cf-87a2-92483a5fd26b
+		sourceLineageTag: order_profile_key
+		summarizeBy: none
+		sourceColumn: order_profile_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: ed804d32-de25-4ba7-a5d3-36caf92d327a
+		sourceLineageTag: status
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column currency_code
+		dataType: string
+		lineageTag: 1522a180-617d-43fb-bb55-4b01aee84465
+		sourceLineageTag: currency_code
+		summarizeBy: none
+		sourceColumn: currency_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 598a7dea-5cb4-4f3a-9ab3-dc617bc314c3
+		sourceLineageTag: quantity
+		summarizeBy: sum
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_price
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: 238ef3d2-fa37-4b7e-bac0-7ce17634b572
+		sourceLineageTag: unit_price
+		summarizeBy: none
+		sourceColumn: unit_price
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column vat_rate
+		dataType: decimal
+		formatString: #,0.00%;-#,0.00%;#,0.00%
+		lineageTag: bd5fe70b-ec51-44c7-b304-c4674b6f777d
+		sourceLineageTag: vat_rate
+		summarizeBy: none
+		sourceColumn: vat_rate
+
+		changedProperty = SummarizeBy
+
+		changedProperty = FormatString
+
+		annotation SummarizationSetBy = User
+
+	column line_amount
+		dataType: double
+		lineageTag: 6643d296-0f1c-4530-91e2-48c66ab59107
+		sourceLineageTag: line_amount
+		summarizeBy: none
+		sourceColumn: line_amount
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fx_rate_uah
+		dataType: double
+		lineageTag: ba8b5319-5d58-4b28-92bb-88a701200021
+		sourceLineageTag: fx_rate_uah
+		summarizeBy: none
+		sourceColumn: fx_rate_uah
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column usd_rate_uah
+		dataType: double
+		lineageTag: 7d6ad414-03bf-4ace-bac9-29fe93e42bff
+		sourceLineageTag: usd_rate_uah
+		summarizeBy: none
+		sourceColumn: usd_rate_uah
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column line_amount_usd
+		dataType: double
+		lineageTag: a6077b21-6947-4a3b-b50b-e39124005df3
+		sourceLineageTag: line_amount_usd
+		summarizeBy: sum
+		sourceColumn: line_amount_usd
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_sales = entity
+		mode: directLake
+		source
+			entityName: fact_sales
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

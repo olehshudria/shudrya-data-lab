@@ -1,0 +1,100 @@
+table dim_customer
+	lineageTag: 301e06f1-0d14-4ebc-b233-c519394d84b9
+	sourceLineageTag: [dbo].[dim_customer]
+
+	column customer_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 32f34066-62f5-4f33-9fd9-3e1fab500b15
+		sourceLineageTag: customer_key
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 0ca9fcfc-fb0a-4579-b1e8-e68475db4075
+		sourceLineageTag: customer_id
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column country_code
+		dataType: string
+		lineageTag: 32c5c75f-e760-4b89-9c77-fd246a87857a
+		sourceLineageTag: country_code
+		summarizeBy: none
+		sourceColumn: country_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column country_name
+		dataType: string
+		lineageTag: 31f0fbe6-5fec-4562-807e-f6f05b17b9f8
+		sourceLineageTag: country_name
+		summarizeBy: none
+		sourceColumn: country_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column birth_year
+		dataType: int64
+		formatString: 0
+		lineageTag: 9a9a8648-2c4b-486c-bc10-a6a3ac1dff67
+		sourceLineageTag: birth_year
+		summarizeBy: none
+		sourceColumn: birth_year
+
+		changedProperty = SummarizeBy
+
+		annotation SummarizationSetBy = User
+
+	column registered_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: a02c2766-954d-4e04-9bb7-cbbde8af07c6
+		sourceLineageTag: registered_date
+		summarizeBy: none
+		sourceColumn: registered_date
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_delivery_city_name
+		dataType: string
+		lineageTag: 7a6fd4e7-b532-4bb7-878f-b9097f5271a5
+		sourceLineageTag: last_delivery_city_name
+		summarizeBy: none
+		sourceColumn: last_delivery_city_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_delivery_region_name
+		dataType: string
+		lineageTag: c7c0fe81-d551-4f6d-af50-433c9488195a
+		sourceLineageTag: last_delivery_region_name
+		summarizeBy: none
+		sourceColumn: last_delivery_region_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_delivery_type
+		dataType: string
+		lineageTag: 1d9cec90-deef-4367-bd36-ff2b34980008
+		sourceLineageTag: last_delivery_type
+		summarizeBy: none
+		sourceColumn: last_delivery_type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_customer = entity
+		mode: directLake
+		source
+			entityName: dim_customer
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

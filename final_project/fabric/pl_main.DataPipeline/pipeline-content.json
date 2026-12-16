@@ -1,0 +1,125 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "65ab756f-aee0-42a3-b335-bb892d75c8e2",
+            "type": "PipelineReference"
+          },
+          "parameters": {},
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "secureInput": false
+        },
+        "name": "Run bronze",
+        "dependsOn": []
+      },
+      {
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "793569cb-9a47-4b39-a65e-3498e6097540",
+            "type": "PipelineReference"
+          },
+          "parameters": {},
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "secureInput": false
+        },
+        "name": "Run silver",
+        "dependsOn": [
+          {
+            "activity": "Run bronze",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "763ad193-7254-421e-9a73-294609dc989c",
+            "type": "PipelineReference"
+          },
+          "parameters": {},
+          "waitOnCompletion": true
+        },
+        "policy": {
+          "secureInput": false
+        },
+        "name": "Run gold",
+        "dependsOn": [
+          {
+            "activity": "Run silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": {
+            "value": "@concat('Bronze не завантажився — Silver і Gold не запускались. Причина: ', activity('Run bronze').error.message)",
+            "type": "Expression"
+          },
+          "errorCode": "BRONZE_FAILED"
+        },
+        "name": "Fail bronze",
+        "dependsOn": [
+          {
+            "activity": "Run bronze",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": {
+            "value": "@concat('Silver не завантажився — Gold не запускався. Причина: ', activity('Run silver').error.message)",
+            "type": "Expression"
+          },
+          "errorCode": "SILVER_FAILED"
+        },
+        "name": "Fail silver",
+        "dependsOn": [
+          {
+            "activity": "Run silver",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Fail",
+        "typeProperties": {
+          "message": {
+            "value": "@concat('Gold не завантажився. Причина: ', activity('Run gold').error.message)",
+            "type": "Expression"
+          },
+          "errorCode": "GOLD_FAILED"
+        },
+        "name": "Fail gold",
+        "dependsOn": [
+          {
+            "activity": "Run gold",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

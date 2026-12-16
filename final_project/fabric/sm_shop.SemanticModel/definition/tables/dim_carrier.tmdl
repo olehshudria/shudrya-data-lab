@@ -1,0 +1,40 @@
+table dim_carrier
+	lineageTag: 3c96b86a-f909-45fd-a2b0-60e0d52e37cf
+	sourceLineageTag: [dbo].[dim_carrier]
+
+	column carrier_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 182b4aca-d7d5-48eb-95ed-230e710b7d0c
+		sourceLineageTag: carrier_key
+		summarizeBy: none
+		sourceColumn: carrier_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column carrier_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 09b01031-ff85-48f3-bed0-014340d8e2eb
+		sourceLineageTag: carrier_id
+		summarizeBy: none
+		sourceColumn: carrier_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column carrier_name
+		dataType: string
+		lineageTag: 47c01ace-99f7-4458-bcf9-5bb681fffb52
+		sourceLineageTag: carrier_name
+		summarizeBy: none
+		sourceColumn: carrier_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_carrier = entity
+		mode: directLake
+		source
+			entityName: dim_carrier
+			schemaName: dbo
+			expressionSource: 'DirectLake - lh_gold'
+

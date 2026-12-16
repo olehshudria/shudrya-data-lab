@@ -222,6 +222,7 @@ __marimo__/
 !/practice_16/ingest_sales_data.json
 !/practice_17/pipelines/*.json
 !/final_project/pipelines/*.json
+!/final_project/fabric/**
 runs/
 
 # Final project: working notes stay local

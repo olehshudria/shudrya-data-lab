@@ -1,0 +1,94 @@
+{
+    "name": "pl_gold",
+    "objectId": "fa089a02-f16c-43ad-9156-8a78b7b25bc3",
+    "properties": {
+        "activities": [
+            {
+                "name": "Gold dim_date",
+                "type": "TridentNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.00:30:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 60,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "989cdd95-da13-4760-9bda-ceb365a43239",
+                    "workspaceId": "a20f7e46-0b2f-4b83-b3da-6989857cc662"
+                }
+            },
+            {
+                "name": "Gold dims",
+                "type": "TridentNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.00:30:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 60,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "e6711542-720d-4122-a766-33508c16b6dd",
+                    "workspaceId": "a20f7e46-0b2f-4b83-b3da-6989857cc662"
+                }
+            },
+            {
+                "name": "Gold facts",
+                "type": "TridentNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "Gold dim_date",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    },
+                    {
+                        "activity": "Gold dims",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.00:30:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 60,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "72c48c16-641d-4d3d-b381-22a2aa3763fc",
+                    "workspaceId": "a20f7e46-0b2f-4b83-b3da-6989857cc662"
+                }
+            },
+            {
+                "name": "Gold checks",
+                "type": "TridentNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "Gold facts",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.00:30:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "d94151f7-8b4e-40d0-b842-99f5b354fd15",
+                    "workspaceId": "a20f7e46-0b2f-4b83-b3da-6989857cc662"
+                }
+            }
+        ],
+        "lastModifiedByObjectId": "0c2de938-727a-4131-9a9b-73f0f8ed92e7",
+        "lastPublishTime": "2026-12-15T17:37:52Z"
+    }
+}

@@ -1,0 +1,126 @@
+{
+    "name": "pl_main",
+    "objectId": "e50aaa56-fa4c-462d-ad4d-04518e51ecf2",
+    "properties": {
+        "activities": [
+            {
+                "name": "Run bronze",
+                "type": "ExecutePipeline",
+                "dependsOn": [],
+                "policy": {
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "pipeline": {
+                        "referenceName": "55e1e13e-1b03-4072-bb04-1198024100f9",
+                        "type": "PipelineReference"
+                    },
+                    "waitOnCompletion": true
+                }
+            },
+            {
+                "name": "Run silver",
+                "type": "ExecutePipeline",
+                "dependsOn": [
+                    {
+                        "activity": "Run bronze",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "pipeline": {
+                        "referenceName": "7d9f78fa-ee8e-4516-b2bc-5151b4974d06",
+                        "type": "PipelineReference"
+                    },
+                    "waitOnCompletion": true
+                }
+            },
+            {
+                "name": "Run gold",
+                "type": "ExecutePipeline",
+                "dependsOn": [
+                    {
+                        "activity": "Run silver",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "pipeline": {
+                        "referenceName": "fa089a02-f16c-43ad-9156-8a78b7b25bc3",
+                        "type": "PipelineReference"
+                    },
+                    "waitOnCompletion": true
+                }
+            },
+            {
+                "name": "Fail bronze",
+                "type": "Fail",
+                "dependsOn": [
+                    {
+                        "activity": "Run bronze",
+                        "dependencyConditions": [
+                            "Failed"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "message": {
+                        "value": "@concat('Bronze не завантажився — Silver і Gold не запускались. Причина: ', activity('Run bronze').error.message)",
+                        "type": "Expression"
+                    },
+                    "errorCode": "BRONZE_FAILED"
+                }
+            },
+            {
+                "name": "Fail silver",
+                "type": "Fail",
+                "dependsOn": [
+                    {
+                        "activity": "Run silver",
+                        "dependencyConditions": [
+                            "Failed"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "message": {
+                        "value": "@concat('Silver не завантажився — Gold не запускався. Причина: ', activity('Run silver').error.message)",
+                        "type": "Expression"
+                    },
+                    "errorCode": "SILVER_FAILED"
+                }
+            },
+            {
+                "name": "Fail gold",
+                "type": "Fail",
+                "dependsOn": [
+                    {
+                        "activity": "Run gold",
+                        "dependencyConditions": [
+                            "Failed"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "message": {
+                        "value": "@concat('Gold не завантажився. Причина: ', activity('Run gold').error.message)",
+                        "type": "Expression"
+                    },
+                    "errorCode": "GOLD_FAILED"
+                }
+            }
+        ],
+        "lastModifiedByObjectId": "0c2de938-727a-4131-9a9b-73f0f8ed92e7",
+        "lastPublishTime": "2026-12-15T18:15:36Z"
+    }
+}

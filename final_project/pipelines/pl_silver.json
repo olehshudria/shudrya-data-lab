@@ -1,0 +1,74 @@
+{
+    "name": "pl_silver",
+    "objectId": "7d9f78fa-ee8e-4516-b2bc-5151b4974d06",
+    "properties": {
+        "activities": [
+            {
+                "name": "Silver orders",
+                "type": "TridentNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.00:30:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 60,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "8a5cc34a-a1d9-4b7c-8554-a2a0663edb84",
+                    "workspaceId": "a20f7e46-0b2f-4b83-b3da-6989857cc662"
+                }
+            },
+            {
+                "name": "Silver customers",
+                "type": "TridentNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.00:30:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 60,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "096c951a-9763-4de0-ab9d-06da7049597b",
+                    "workspaceId": "a20f7e46-0b2f-4b83-b3da-6989857cc662"
+                }
+            },
+            {
+                "name": "Silver full",
+                "type": "TridentNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.00:30:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 60,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "5842d2f0-fc46-47b7-b361-df5b583eb854",
+                    "workspaceId": "a20f7e46-0b2f-4b83-b3da-6989857cc662"
+                }
+            },
+            {
+                "name": "Silver NBU rates",
+                "type": "TridentNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.00:30:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 60,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "notebookId": "7412181b-9cfc-46b2-aaf0-4b230c2b1b86",
+                    "workspaceId": "a20f7e46-0b2f-4b83-b3da-6989857cc662"
+                }
+            }
+        ],
+        "lastModifiedByObjectId": "0c2de938-727a-4131-9a9b-73f0f8ed92e7",
+        "lastPublishTime": "2026-12-14T09:23:58Z"
+    }
+}

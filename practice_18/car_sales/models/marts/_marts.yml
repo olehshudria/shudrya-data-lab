@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: dim_car
+    description: "Вимір авто: один рядок — одна унікальна пара марки й моделі, що трапляється в продажах або в платежах (зокрема авто, за які є лише передоплата). Зібрано з stg_sales і stg_payments."
+
+  - name: dim_showroom
+    description: "Вимір салонів: один рядок — один салон мережі з його регіоном. Салони зібрано з stg_sales і stg_payments, регіон підтягнуто з seed showrooms."
+
+  - name: fct_sales
+    description: "Факт продажів: один рядок — один проданий автомобіль (угода з підписаним договором). Зібрано з stg_sales; марку, модель і салон замінено ключами вимірів dim_car і dim_showroom."
+    columns:
+      - name: sale_id
+        description: "Номер угоди з CRM; унікальний для кожного продажу."
+      - name: sale_date
+        description: "Дата підписання договору (дата продажу)."
+      - name: delivery_date
+        description: "Дата видачі авто покупцю; NULL, якщо авто ще не видано."
+      - name: car_key
+        description: "Ключ авто, посилання на dim_car.car_key."
+      - name: showroom_key
+        description: "Ключ салону, де відбувся продаж, посилання на dim_showroom.showroom_key."
+      - name: customer_id
+        description: "Ідентифікатор покупця з CRM."
+      - name: payment_type
+        description: "Спосіб оплати: full_payment — повна оплата, credit — кредит."
+      - name: sale_price
+        description: "Остаточна ціна авто, грн. Знижку вже віднято, повторно віднімати її не треба."
+      - name: discount
+        description: "Надана знижка, грн (довідково: вже врахована в sale_price)."
+
+  - name: brand_monthly_revenue
+    description: "Вітрина для комерційного директора: один рядок — одна марка в одному місяці продажу. Містить лише пари марка × місяць, у яких були продажі. Зібрано з fct_sales і dim_car."
+    columns:
+      - name: brand
+        description: "Марка авто."
+      - name: sales_month
+        description: "Перший день місяця продажу (тип date), наприклад 2026-03-01 для березня 2026."
+      - name: cars_sold
+        description: "Кількість авто цієї марки, проданих за місяць."
+      - name: revenue
+        description: "Виручка марки за місяць, грн: сума sale_price (ціни після знижки)."

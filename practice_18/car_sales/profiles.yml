@@ -1,0 +1,12 @@
+car_sales:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 5440
+      dbname: car_sales
+      user: postgres
+      password: "{{ env_var('DBT_PASSWORD') }}"
+      schema: analytics
+      threads: 4
